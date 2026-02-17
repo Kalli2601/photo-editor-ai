@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Photo Editor AI</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      .container {
+        max-width: 860px;
+        margin: 2rem auto;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+        padding: 1.5rem;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+      label {
+        display: block;
+        margin-bottom: 0.25rem;
+        font-size: 0.9rem;
+      }
+      input,
+      select,
+      button {
+        width: 100%;
+        padding: 0.6rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+      }
+      button {
+        cursor: pointer;
+        background: #2563eb;
+        color: white;
+        border: none;
+      }
+      .result {
+        margin-top: 1.5rem;
+      }
+      .result img {
+        max-width: 100%;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+      }
+      .hint {
+        font-size: 0.85rem;
+        color: #64748b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Photo Editor AI</h1>
+      <p class="hint">Upload a photo, pick an operation, and download the edited image.</p>
+
+      <form id="editorForm">
+        <div class="controls">
+          <div>
+            <label for="image">Image</label>
+            <input id="image" type="file" accept="image/*" required />
+          </div>
+
+          <div>
+            <label for="operation">Operation</label>
+            <select id="operation">
+              <option value="grayscale">Grayscale</option>
+              <option value="blur">Blur</option>
+              <option value="brightness">Brightness</option>
+              <option value="contrast">Contrast</option>
+              <option value="sharpen">Sharpen</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="intensity">Intensity (0.1 - 3.0)</label>
+            <input id="intensity" type="number" step="0.1" min="0.1" max="3" value="1.2" />
+          </div>
+
+          <div style="display:flex; align-items:end;">
+            <button type="submit">Apply Edit</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="result" id="result" hidden>
+        <h2>Edited Image</h2>
+        <img id="resultImage" alt="Edited image" />
+        <p><a id="downloadLink" download="edited.png">Download PNG</a></p>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('editorForm');
+      const result = document.getElementById('result');
+      const resultImage = document.getElementById('resultImage');
+      const downloadLink = document.getElementById('downloadLink');
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const fileInput = document.getElementById('image');
+        const operation = document.getElementById('operation').value;
+        const intensity = document.getElementById('intensity').value;
+
+        if (!fileInput.files.length) return;
+
+        const body = new FormData();
+        body.append('image', fileInput.files[0]);
+        body.append('operation', operation);
+        body.append('intensity', intensity);
+
+        const response = await fetch('/api/edit', { method: 'POST', body });
+        if (!response.ok) {
+          alert('Failed to edit image');
+          return;
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        resultImage.src = url;
+        downloadLink.href = url;
+        result.hidden = false;
+      });
+    </script>
+  </body>
+</html>
